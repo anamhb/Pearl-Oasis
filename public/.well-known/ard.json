@@ -1,0 +1,42 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "Pearl Oasis Restaurant",
+    "identifier": "did:web:pearl-oasis.ai.studio",
+    "documentationUrl": "https://pearl-oasis.ai.studio/llms.txt",
+    "logoUrl": "https://pearl-oasis.ai.studio/og-pearl-oasis.jpg"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:pearl-oasis.ai.studio:restaurant:dining-guide",
+      "displayName": "Pearl Oasis Dining, Menu & Direct Ordering Guide",
+      "type": "text/markdown; profile=\"urn:air:agent-skills\"",
+      "url": "https://pearl-oasis.ai.studio/skills/pearl-oasis-dining.md",
+      "description": "Structured dining guide for Pearl Oasis Restaurant in Kohat covering full PKR menu categories, signature dishes, both branches, daily service hours, and direct WhatsApp/phone ordering and table reservation workflows.",
+      "tags": [
+        "restaurant",
+        "pakistani-cuisine",
+        "chinese-cuisine",
+        "kohat",
+        "menu",
+        "dining",
+        "reservations",
+        "whatsapp-ordering"
+      ],
+      "capabilities": [
+        "MenuOverview",
+        "BranchLocations",
+        "OperatingHours",
+        "DirectOrderGuidance",
+        "ReservationGuidance"
+      ],
+      "representativeQueries": [
+        "What are Pearl Oasis Restaurant opening hours and branch addresses in Kohat?",
+        "What Pakistani karahi, BBQ, and Chinese dishes are on the Pearl Oasis menu?",
+        "How do I book a table or place a pickup or delivery order at Pearl Oasis Kohat?"
+      ],
+      "version": "1.1.0",
+      "updatedAt": "2026-11-20T00:00:00Z"
+    }
+  ]
+}
