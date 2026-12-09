@@ -226,7 +226,11 @@ export function validateBookingInput({ totalGuests, date, time, name, phone }) {
 }
 
 export function formatOrderMessage(order) {
-  let msg = `*Pearl Oasis Kohat — Order ${order.orderId}*\n\n`;
+  const branchLocation = order.branch?.shortName || order.branch?.city || 'Kohat';
+  let msg = `*Pearl Oasis ${branchLocation} — Order ${order.orderId}*\n\n`;
+  if (order.branch?.name) {
+    msg += `*Branch:* ${order.branch.name}\n`;
+  }
   msg += `*Customer:* ${order.customer.name}\n`;
   msg += `*Contact:* ${order.customer.phone}\n`;
   msg += `*Fulfillment:* ${order.fulfillmentType === 'pickup' ? 'Pickup' : 'Cash on Delivery (COD)'}\n`;
@@ -264,6 +268,9 @@ export function formatOrderMessage(order) {
 export function formatBookingMessage(booking) {
   let msg = `Hello! I would like to request a table reservation.\n\n`;
   msg += `Booking Details (Ref: ${booking.referenceNumber}):\n`;
+  if (booking.branch?.name) {
+    msg += `- Branch: ${booking.branch.name}\n`;
+  }
   msg += `- Guests: ${booking.totalGuests}\n`;
 
   if (booking.composition) {
@@ -379,10 +386,24 @@ export function createFrontendOrder(payload, storage) {
     subtotal: Number(payload.subtotal) || 0,
     deliveryFee: Number(payload.deliveryFee) || 0,
     grandTotal: Number(payload.grandTotal) || 0,
+    ...(payload.branch?.name
+      ? {
+          branch: {
+            id: String(payload.branch.id || ''),
+            name: String(payload.branch.name),
+            shortName: String(payload.branch.shortName || payload.branch.name),
+            city: String(payload.branch.city || ''),
+            phone: String(payload.branch.phone || ''),
+          },
+        }
+      : {}),
   };
 
   const summaryText = formatOrderMessage(order);
-  const whatsappUrl = buildWhatsAppUrl(summaryText);
+  const whatsappUrl = buildWhatsAppUrl(
+    summaryText,
+    payload.branch?.whatsapp || RESTAURANT_WHATSAPP_DIGITS
+  );
   const savedLocally = saveRecordToStorage(ORDERS_STORAGE_KEY, order, storage);
 
   return {
@@ -422,6 +443,17 @@ export function createFrontendBooking(payload, storage) {
     totalGuests: Number(payload.totalGuests),
     ...(payload.composition ? { composition: { ...payload.composition } } : {}),
     ...(payload.hallPreference ? { hallPreference: String(payload.hallPreference).trim() } : {}),
+    ...(payload.branch?.name
+      ? {
+          branch: {
+            id: String(payload.branch.id || ''),
+            name: String(payload.branch.name),
+            shortName: String(payload.branch.shortName || payload.branch.name),
+            city: String(payload.branch.city || ''),
+            phone: String(payload.branch.phone || ''),
+          },
+        }
+      : {}),
     customer: {
       name: String(payload.customer.name).trim(),
       phone: String(payload.customer.phone).trim(),
@@ -430,7 +462,10 @@ export function createFrontendBooking(payload, storage) {
   };
 
   const summaryText = formatBookingMessage(booking);
-  const whatsappUrl = buildWhatsAppUrl(summaryText);
+  const whatsappUrl = buildWhatsAppUrl(
+    summaryText,
+    payload.branch?.whatsapp || RESTAURANT_WHATSAPP_DIGITS
+  );
   const savedLocally = saveRecordToStorage(BOOKINGS_STORAGE_KEY, booking, storage);
 
   return {

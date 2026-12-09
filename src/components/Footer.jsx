@@ -3,7 +3,13 @@ import { RESTAURANT_INFO } from '../data/restaurantInfo.js';
 import { ArrowUp, Phone, MapPin, Clock, Instagram, Facebook } from 'lucide-react';
 import BrandLogo from './BrandLogo.jsx';
 
-export default function Footer({ onOpenReservation, onNavigateHome, currentView = 'landing' }) {
+export default function Footer({
+  onOpenReservation,
+  onNavigateHome,
+  currentView = 'landing',
+  selectedBranch = null,
+  onSwitchBranch,
+}) {
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -33,9 +39,27 @@ export default function Footer({ onOpenReservation, onNavigateHome, currentView 
               <BrandLogo variant="footer" />
             </div>
 
-            <p className="text-xs text-[#D8C5B8] leading-relaxed max-w-[250px] font-light">
-              Fresh Pakistani & Chinese specialties crafted daily in Kohat.
+            <p className="text-xs text-[#D8C5B8] leading-relaxed max-w-[260px] font-light">
+              Fresh Pakistani &amp; Chinese specialties crafted daily across our Kohat &amp; Rawalpindi dining halls.
             </p>
+
+            {selectedBranch && (
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#D8C5B8]">
+                <span className="text-[#F5C369] font-medium">{selectedBranch.name}</span>
+                {onSwitchBranch && (
+                  <>
+                    <span aria-hidden="true" className="text-[#C9A45C]/60">·</span>
+                    <button
+                      type="button"
+                      onClick={onSwitchBranch}
+                      className="text-[#F8F3E8] hover:text-[#F5C369] underline underline-offset-2 cursor-pointer transition-colors"
+                    >
+                      Change Branch
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
 
             <div className="pt-1 sm:pt-2 flex items-center gap-3">
               <div className="flex items-center gap-2.5 text-[#F5C369]">

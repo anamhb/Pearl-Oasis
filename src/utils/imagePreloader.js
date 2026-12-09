@@ -36,6 +36,9 @@ import card5Img from '../assets/images/opt/card5.webp';
 import card6Img from '../assets/images/opt/card6.webp';
 import card7Img from '../assets/images/opt/card7.webp';
 
+// Deals & Promotional Banner
+import dealKarahiBannerImg from '../assets/images/opt/dish-mutton-karahi.webp';
+
 // CEO Vision
 import ceoImg from '../assets/images/opt/ceo-portrait.webp';
 
@@ -79,7 +82,9 @@ export const LANDING_ORDERED_IMAGES = [
   card5Img,
   card6Img,
   card7Img,
-  // 5. CEO Vision
+  // 5. Deals & Promotional Banner
+  dealKarahiBannerImg,
+  // 6. CEO Vision
   ceoImg,
   // 6. Location & Service Hours
   deliveryRiderImg,

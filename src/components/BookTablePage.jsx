@@ -78,7 +78,11 @@ function formatFullDate(date) {
   });
 }
 
-export default function BookTablePage({ onBackToHome }) {
+export default function BookTablePage({
+  onBackToHome,
+  selectedBranch = null,
+  onSwitchBranch,
+}) {
   // Multistep state (1: People, 2: Date, 3: Time, 4: Details, 5: Submit)
   const [currentStep, setCurrentStep] = useState(1);
 
@@ -303,6 +307,7 @@ export default function BookTablePage({ onBackToHome }) {
         phone: customerDetails.phone.trim(),
         specialRequests: customerDetails.specialRequests.trim(),
       },
+      branch: selectedBranch,
       source: 'book-a-table',
     });
 
@@ -334,7 +339,7 @@ export default function BookTablePage({ onBackToHome }) {
   return (
     <div className="min-h-screen bg-[#0B0708] text-[#F8F3E8] flex flex-col font-sans selection:bg-[#C02636] selection:text-[#F8F3E8]">
       {/* 1. Compact Header Banner */}
-      <section className="relative pt-24 pb-6 sm:pt-28 sm:pb-7 border-b border-[#C9A45C]/25 overflow-hidden">
+      <section className="relative pt-28 pb-6 sm:pt-34 sm:pb-7 border-b border-[#C9A45C]/25 overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(138,24,38,0.35)_0%,rgba(11,7,8,0.95)_75%)] pointer-events-none" />
 
         <div className="relative max-w-2xl mx-auto px-5 text-center flex flex-col items-center">
@@ -351,6 +356,27 @@ export default function BookTablePage({ onBackToHome }) {
           <p className="font-sans text-xs sm:text-sm text-[#D8C5B8] max-w-lg mt-2 font-light leading-relaxed">
             Book a table in our main dining hall or private family rooms. Complete the quick steps below to send your request.
           </p>
+
+          {selectedBranch && (
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-[#D8C5B8]">
+              <span>
+                Selected Branch:{' '}
+                <strong className="text-[#F5C369] font-medium">{selectedBranch.name}</strong>
+              </span>
+              {onSwitchBranch && (
+                <>
+                  <span aria-hidden="true" className="text-[#C9A45C]/60">·</span>
+                  <button
+                    type="button"
+                    onClick={onSwitchBranch}
+                    className="text-[#F8F3E8] hover:text-[#F5C369] underline underline-offset-2 cursor-pointer transition-colors"
+                  >
+                    Switch Branch
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </div>
       </section>
 

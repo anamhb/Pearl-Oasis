@@ -151,6 +151,18 @@
   animation-play-state: paused;
 }
 
+.promo-strip-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: marqueeLeft 90s linear infinite;
+}
+
+.group\/promo:hover .promo-strip-track,
+.group\/promo:focus-visible .promo-strip-track {
+  animation-play-state: paused;
+}
+
 .why-choose-tapes-section {
   --fs: clamp(1.2rem, 3vw, 2.35rem);
   --th: calc(var(--fs) * 2.1);
@@ -191,9 +203,13 @@
   }
   .animate-marquee-left,
   .animate-marquee-right,
-  .animate-spin-slow {
+  .animate-spin-slow,
+  .promo-strip-track {
     animation: none !important;
     transform: none !important;
+  }
+  .promo-strip-duplicate {
+    display: none !important;
   }
 }
 
@@ -315,7 +331,7 @@
 
 /* Hero static styles (moved from JSX <style> to prevent hydration style recalc) */
 :root {
-  --nav-h: 72px;
+  --nav-h: 102px;
   --gap: clamp(24px, 4vh, 48px);
 }
 

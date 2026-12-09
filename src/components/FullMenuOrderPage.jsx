@@ -25,9 +25,12 @@ export default function FullMenuOrderPage({
   onClearOrder,
   onAddToCart,
   onProceedToCheckout,
-  onBackToHome
+  onBackToHome,
+  initialCategory = 'all',
+  selectedBranch = null,
+  onSwitchBranch,
 }) {
-  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedCategory, setSelectedCategory] = useState(initialCategory || 'all');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeDishForCustomization, setActiveDishForCustomization] = useState(null);
   const [isMobileOrderOpen, setIsMobileOrderOpen] = useState(false);
@@ -46,6 +49,12 @@ export default function FullMenuOrderPage({
   useEffect(() => {
     preloadMenuImages(24);
   }, []);
+
+  useEffect(() => {
+    if (initialCategory) {
+      setSelectedCategory(initialCategory);
+    }
+  }, [initialCategory]);
 
   useEffect(() => {
     const el = categoryNavRef.current;
@@ -122,8 +131,22 @@ export default function FullMenuOrderPage({
             </div>
             <div className="flex items-center gap-2 bg-[#18080B]/80 px-3.5 py-1.5 rounded-full border border-[#C9A45C]/20">
               <Truck className="w-4 h-4 text-[#F5C369]" />
-              <span>Delivery & Pickup Available</span>
+              <span>Delivery &amp; Pickup Available</span>
             </div>
+            {selectedBranch && (
+              <div className="flex items-center gap-2 bg-[#18080B]/80 px-3.5 py-1.5 rounded-full border border-[#C9A45C]/30">
+                <span className="text-[#F5C369] font-medium">{selectedBranch.shortName}</span>
+                {onSwitchBranch && (
+                  <button
+                    type="button"
+                    onClick={onSwitchBranch}
+                    className="text-[#F8F3E8] hover:text-[#F5C369] underline cursor-pointer"
+                  >
+                    Switch
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Mobile Order Button */}
@@ -178,6 +201,23 @@ export default function FullMenuOrderPage({
             </div>
 
           </div>
+
+          {selectedBranch && (
+            <div className="md:hidden max-w-7xl mx-auto mt-2 flex items-center justify-between text-xs text-[#D8C5B8]">
+              <span>
+                Branch: <strong className="text-[#F5C369] font-medium">{selectedBranch.name}</strong>
+              </span>
+              {onSwitchBranch && (
+                <button
+                  type="button"
+                  onClick={onSwitchBranch}
+                  className="text-[#F5C369] hover:text-white underline cursor-pointer"
+                >
+                  Switch
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Category Horizontal Scrolling Navigation Bar with Left & Right Arrow Buttons */}

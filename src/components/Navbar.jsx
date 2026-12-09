@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Menu as MenuIcon, X, ShoppingBag, ShoppingCart } from 'lucide-react';
 import BrandLogo from './BrandLogo.jsx';
+import PromoStrip from './PromoStrip.jsx';
 
 export default function Navbar({ 
   trayCount = 0, 
@@ -10,8 +11,14 @@ export default function Navbar({
   onNavigateToBookTable,
   onNavigateToFullMenu, 
   onPrefetchFullMenu,
+  onNavigateToDeals,
+  onPrefetchDeals,
+  onDismissPromo,
   onNavigateHome,
-  currentView = 'landing'
+  currentView = 'landing',
+  selectedBranch = null,
+  onSwitchBranch,
+  showPromoStrip = true,
 }) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -33,11 +40,24 @@ export default function Navbar({
     }
   };
 
+  const handleDealsClick = (e) => {
+    if (e) e.preventDefault();
+    if (onNavigateToDeals) {
+      onNavigateToDeals();
+    }
+  };
+
   const navLinks = [
     { label: "Home", href: "#hero" },
-    { label: "Our Story", href: "#our-story" },
     { label: "Menu", href: "#signatures" },
     { label: "Book A Table", href: "/book-a-table", onClick: handleBookTableClick },
+    {
+      label: "Deals",
+      href: "/deals",
+      onClick: handleDealsClick,
+      onMouseEnter: onPrefetchDeals,
+      onFocus: onPrefetchDeals,
+    },
     { label: "Contact", href: "#contact" },
   ];
 
@@ -65,13 +85,23 @@ export default function Navbar({
   };
 
   return (
-    <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-[background-color,box-shadow,padding] duration-500 ${
-        scrolled
-          ? 'bg-[#0B0708]/95 backdrop-blur-md shadow-2xl py-2 sm:py-2.5 border-b-0'
-          : 'bg-gradient-to-b from-[#0B0708]/95 via-[#18080B]/70 to-transparent py-2.5 sm:py-3.5 border-b-0'
-      }`}
-    >
+    <div className="fixed top-0 left-0 right-0 z-50 flex flex-col">
+      {showPromoStrip && (
+        <PromoStrip
+          onNavigateToDeals={onNavigateToDeals}
+          onPrefetchDeals={onPrefetchDeals}
+          onDismiss={onDismissPromo}
+          currentView={currentView}
+        />
+      )}
+
+      <header
+        className={`w-full transition-[background-color,box-shadow,padding] duration-500 ${
+          scrolled
+            ? 'bg-[#0B0708]/95 backdrop-blur-md shadow-2xl py-2 sm:py-2.5 border-b-0'
+            : 'bg-gradient-to-b from-[#0B0708]/95 via-[#18080B]/70 to-transparent py-2.5 sm:py-3.5 border-b-0'
+        }`}
+      >
       <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 relative flex items-center justify-between gap-2 sm:gap-6">
         
         {/* Left: Brand Identity with 3D Golden Logo Directly Above the Letter 'l' */}
@@ -91,6 +121,8 @@ export default function Navbar({
               key={link.label}
               href={link.href}
               onClick={(e) => handleLinkClick(e, link)}
+              onMouseEnter={link.onMouseEnter}
+              onFocus={link.onFocus}
               className="relative py-1 whitespace-nowrap hover:text-[#F5C369] transition-colors after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[1.5px] after:bg-[#F5C369] hover:after:w-full after:transition-all after:duration-300 cursor-pointer"
             >
               {link.label}
@@ -149,9 +181,21 @@ export default function Navbar({
 
       {/* Mobile Navigation Panel */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-[#140608]/98 backdrop-blur-xl border-b border-[#C9A45C]/30 px-5 sm:px-6 py-6 sm:py-8 space-y-4 sm:space-y-5 max-h-[calc(100vh-64px)] overflow-y-auto animate-in fade-in duration-300">
-          <div className="text-[10px] uppercase tracking-[0.3em] text-[#C9A45C] border-b border-[#C9A45C]/20 pb-2">
-            Fine Dining Sanctuary · Kohat, Pakistan
+        <div className="lg:hidden bg-[#140608]/98 backdrop-blur-xl border-b border-[#C9A45C]/30 px-5 sm:px-6 py-6 sm:py-8 space-y-4 sm:space-y-5 max-h-[calc(100dvh-96px)] overflow-y-auto animate-in fade-in duration-300">
+          <div className="text-[10px] uppercase tracking-[0.3em] text-[#C9A45C] border-b border-[#C9A45C]/20 pb-2 flex items-center justify-between gap-2">
+            <span>{selectedBranch ? selectedBranch.name : 'Fine Dining Sanctuary · Kohat, Pakistan'}</span>
+            {onSwitchBranch && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onSwitchBranch();
+                }}
+                className="text-[#F5C369] hover:text-white underline tracking-wider cursor-pointer shrink-0"
+              >
+                Switch
+              </button>
+            )}
           </div>
 
           <div className="space-y-3 pt-1">
@@ -205,11 +249,12 @@ export default function Navbar({
               Book A Table
             </button>
             <div className="text-center text-[11px] text-[#D8C5B8]">
-              Kohat City Centre, near KDA Gate No. 1
+              {selectedBranch ? selectedBranch.address : 'Kohat City Centre, near KDA Gate No. 1'}
             </div>
           </div>
         </div>
       )}
-    </header>
+      </header>
+    </div>
   );
 }

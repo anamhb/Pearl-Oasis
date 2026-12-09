@@ -7,7 +7,14 @@ import MalaiBotiScrollTransition from './components/MalaiBotiScrollTransition.js
 import WhyChooseSection from './components/WhyChooseSection.jsx';
 import Footer from './components/Footer.jsx';
 import RoyalRadianceLoader from './components/RoyalRadianceLoader.jsx';
+import BranchSelectionPage from './components/BranchSelectionPage.jsx';
 import { RESTAURANT_INFO } from './data/restaurantInfo.js';
+import {
+  BRANCHES,
+  getBranchById,
+  persistSelectedBranchId,
+  readStoredBranchId,
+} from './data/branchesData.js';
 
 const loadImagePreloader = () => import('./utils/imagePreloader.js');
 
@@ -17,6 +24,7 @@ const loadReservationModal = () => import('./components/ReservationModal.jsx');
 const loadFullMenuOrderPage = () => import('./components/FullMenuOrderPage.jsx');
 const loadCheckoutPage = () => import('./components/CheckoutPage.jsx');
 const loadBookTablePage = () => import('./components/BookTablePage.jsx');
+const loadDealsPage = () => import('./components/DealsPage.jsx');
 
 const BelowFoldLanding = lazy(loadBelowFoldLanding);
 const OrderTrayDrawer = lazy(loadOrderTrayDrawer);
@@ -24,9 +32,11 @@ const ReservationModal = lazy(loadReservationModal);
 const FullMenuOrderPage = lazy(loadFullMenuOrderPage);
 const CheckoutPage = lazy(loadCheckoutPage);
 const BookTablePage = lazy(loadBookTablePage);
+const DealsPage = lazy(loadDealsPage);
 
 function getViewFromPath(pathname) {
   const path = (pathname || '/').toLowerCase();
+  if (path === '/deals' || path === '/offers') return 'deals';
   if (path === '/book-a-table' || path === '/book-table') return 'book-a-table';
   if (path === '/order' || path === '/order-menu') return 'order-menu';
   if (path === '/checkout') return 'checkout';
@@ -37,6 +47,10 @@ const ROUTE_META = {
   landing: {
     title: 'Pearl Oasis — Fine Dining Restaurant in Kohat, Pakistan',
     path: '/',
+  },
+  deals: {
+    title: 'Deals & Exclusive Combos — Pearl Oasis Restaurant Kohat',
+    path: '/deals',
   },
   'order-menu': {
     title: 'Full Menu & Online Ordering — Pearl Oasis Restaurant Kohat',
@@ -76,9 +90,55 @@ export default function App() {
   };
 
   const [currentView, setCurrentView] = useState(getInitialView);
+  const [selectedBranchId, setSelectedBranchId] = useState(() => readStoredBranchId());
+  const [hasEnteredSite, setHasEnteredSite] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return getViewFromPath(window.location.pathname) !== 'landing';
+  });
+  const [menuInitialCategory, setMenuInitialCategory] = useState('all');
   const currentViewRef = useRef(currentView);
   currentViewRef.current = currentView;
   const menuPrefetchTriggeredRef = useRef(false);
+  const dealsPrefetchTriggeredRef = useRef(false);
+
+  const selectedBranch = getBranchById(selectedBranchId);
+  const activeWhatsappDigits = (
+    import.meta.env.VITE_WHATSAPP_NUMBER ||
+    selectedBranch.whatsapp ||
+    RESTAURANT_INFO.whatsapp ||
+    '+923327515538'
+  ).replace(/[^0-9]/g, '');
+  const activeWhatsappUrl = `https://wa.me/${activeWhatsappDigits}?text=${encodeURIComponent(
+    `Hello Pearl Oasis (${selectedBranch.name})! I would like to inquire about dining, menu, or reservations.`
+  )}`;
+
+  const handleBranchIntent = useCallback(() => {
+    loadBelowFoldLanding().catch(() => {});
+  }, []);
+
+  const handleSelectBranch = useCallback((branch) => {
+    if (!branch) return;
+    persistSelectedBranchId(branch.id);
+    setSelectedBranchId(branch.id);
+    setHasEnteredSite(true);
+    setCurrentView('landing');
+    loadImagePreloader().then((m) => m.preloadLandingImages()).catch(() => {});
+    if (typeof window !== 'undefined') {
+      if (window.location.pathname !== '/') {
+        window.history.pushState({ view: 'landing' }, '', '/');
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, []);
+
+  const handleSwitchBranch = useCallback(() => {
+    setIsTrayOpen(false);
+    setIsReservationOpen(false);
+    setHasEnteredSite(false);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, []);
   
   // Persistent Order Cart Items
   const [orderItems, setOrderItems] = useState(() => {
@@ -119,6 +179,7 @@ export default function App() {
 
   const [isTrayOpen, setIsTrayOpen] = useState(false);
   const [isReservationOpen, setIsReservationOpen] = useState(false);
+  const [isPromoDismissed, setIsPromoDismissed] = useState(false);
   const isInitiallyScrolledOrHashed =
     typeof window !== 'undefined' && (window.scrollY > 40 || Boolean(window.location.hash));
   const [showMidFold, setShowMidFold] = useState(isInitiallyScrolledOrHashed);
@@ -130,6 +191,7 @@ export default function App() {
   // interaction (scroll/pointer/touch) so Frame 1 and startup commit only RoyalRadianceLoader + Navbar + Hero
   // with zero main-thread blocking time (TBT near 0 ms) and zero Cumulative Layout Shift (CLS).
   useEffect(() => {
+    if (!hasEnteredSite) return undefined;
     if (showMidFold && showTapesAndFooter) return undefined;
 
     let cancelled = false;
@@ -175,7 +237,7 @@ export default function App() {
       cancelled = true;
       cleanup();
     };
-  }, [showMidFold, showTapesAndFooter]);
+  }, [hasEnteredSite, showMidFold, showTapesAndFooter]);
 
   // Sync cart to localStorage whenever it changes
   useEffect(() => {
@@ -200,6 +262,7 @@ export default function App() {
   // touch, pointer movement, or key press) or gracefully on idle after initial load settles.
   // Keeps initial critical JS and off-screen network transfers minimal for real visitors.
   useEffect(() => {
+    if (!hasEnteredSite) return undefined;
     if (currentViewRef.current === 'order-menu') {
       const timerId = window.setTimeout(() => {
         loadImagePreloader().then((m) => m.preloadMenuImages(24)).catch(() => {});
@@ -259,7 +322,7 @@ export default function App() {
     }, 8500);
 
     return cleanup;
-  }, []);
+  }, [hasEnteredSite]);
 
   // Scroll to a deferred lower-page anchor as soon as BelowFoldLanding finishes mounting
   useEffect(() => {
@@ -297,11 +360,22 @@ export default function App() {
     loadImagePreloader().then((m) => m.preloadMenuImages(18)).catch(() => {});
   }, []);
 
+  // Intent prefetching when user hovers/focuses the promotional Deals strip
+  const handlePrefetchDeals = useCallback(() => {
+    if (dealsPrefetchTriggeredRef.current) return;
+    dealsPrefetchTriggeredRef.current = true;
+    loadDealsPage().catch(() => {});
+  }, []);
+
   // Direct view navigation — React Suspense automatically shows RoyalRadianceLoader
   // only when a lazy-loaded view genuinely needs to fetch; already-loaded views open instantly.
   const navigateTo = useCallback((view, options = {}) => {
-    const { sectionId = null, skipPushState = false } =
+    const { sectionId = null, skipPushState = false, initialCategory = 'all' } =
       typeof options === 'string' ? { sectionId: options } : options || {};
+
+    if (view === 'order-menu') {
+      setMenuInitialCategory(initialCategory || 'all');
+    }
 
     if (view === currentViewRef.current) {
       if (sectionId) {
@@ -322,13 +396,15 @@ export default function App() {
     }
 
     const path =
-      view === 'book-a-table'
-        ? '/book-a-table'
-        : view === 'order-menu'
-          ? '/order-menu'
-          : view === 'checkout'
-            ? '/checkout'
-            : '/';
+      view === 'deals'
+        ? '/deals'
+        : view === 'book-a-table'
+          ? '/book-a-table'
+          : view === 'order-menu'
+            ? '/order-menu'
+            : view === 'checkout'
+              ? '/checkout'
+              : '/';
 
     if (view === 'order-menu') {
       loadImagePreloader().then((m) => m.preloadMenuImages(24)).catch(() => {});
@@ -422,17 +498,28 @@ export default function App() {
       // Fallback gracefully to dish props if dynamic chunk fails
     }
 
+    const selectedVariationObj =
+      matchedItem && matchedItem.hasVariations && Array.isArray(matchedItem.variations)
+        ? (dish.variation
+            ? matchedItem.variations.find(
+                (v) => v.name.toLowerCase() === String(dish.variation).toLowerCase()
+              ) || matchedItem.variations[0]
+            : matchedItem.variations[0])
+        : null;
+
     const price = matchedItem
-      ? (matchedItem.hasVariations ? matchedItem.variations[0].price : matchedItem.price)
+      ? (selectedVariationObj ? selectedVariationObj.price : matchedItem.price)
       : (dish.price || 950);
 
-    const variation = matchedItem && matchedItem.hasVariations
-      ? matchedItem.variations[0].name
-      : null;
+    const variation = selectedVariationObj
+      ? selectedVariationObj.name
+      : (dish.variation || null);
+
+    const resolvedDishId = matchedItem ? matchedItem.id : (dish.id || 'dish-generic');
 
     const cartItem = {
-      cartItemId: `${dish.id || 'item'}-${Date.now()}`,
-      dishId: dish.id || 'dish-generic',
+      cartItemId: `${resolvedDishId}-${variation ? variation.toLowerCase() : 'standard'}-${Date.now()}`,
+      dishId: resolvedDishId,
       name: dish.name,
       category: dish.category || matchedCategory,
       variation,
@@ -475,6 +562,18 @@ export default function App() {
   const cartTotal = orderItems.reduce((sum, item) => sum + (item.totalPrice || item.unitPrice * item.quantity), 0);
 
   const renderActiveView = () => {
+    if (!hasEnteredSite) {
+      return (
+        <BranchSelectionPage
+          branches={BRANCHES}
+          selectedBranchId={selectedBranchId}
+          onSelectBranch={handleSelectBranch}
+          onBranchIntent={handleBranchIntent}
+          whatsappUrl={LANDING_WHATSAPP_URL}
+        />
+      );
+    }
+
     // Render dedicated Full Menu Ordering Page
     if (currentView === 'order-menu') {
       return (
@@ -487,6 +586,9 @@ export default function App() {
             onAddToCart={handleAddToCart}
             onProceedToCheckout={() => navigateTo('checkout')}
             onBackToHome={() => navigateTo('landing')}
+            initialCategory={menuInitialCategory}
+            selectedBranch={selectedBranch}
+            onSwitchBranch={handleSwitchBranch}
           />
         </Suspense>
       );
@@ -503,13 +605,15 @@ export default function App() {
           onClearOrder={handleClearOrder}
           onBackToMenu={() => navigateTo('order-menu')}
           onBackToHome={() => navigateTo('landing')}
+          selectedBranch={selectedBranch}
+          onSwitchBranch={handleSwitchBranch}
         />
       </Suspense>
     );
   }
 
-  // Render dedicated Book A Table Page (/book-a-table)
-  if (currentView === 'book-a-table') {
+  // Render dedicated Deals & Offers Page (/deals)
+  if (currentView === 'deals') {
     return (
       <div className="min-h-screen bg-[#0B0708] text-[#F8F3E8] flex flex-col font-sans selection:bg-[#C02636] selection:text-[#F8F3E8]">
         <Navbar
@@ -520,15 +624,26 @@ export default function App() {
           onNavigateToBookTable={() => navigateTo('book-a-table')}
           onNavigateToFullMenu={() => navigateTo('order-menu')}
           onPrefetchFullMenu={handlePrefetchFullMenu}
+          onNavigateToDeals={() => navigateTo('deals')}
+          onPrefetchDeals={handlePrefetchDeals}
+          onDismissPromo={() => setIsPromoDismissed(true)}
+          showPromoStrip={!isPromoDismissed}
           onNavigateHome={(sectionId) => navigateTo('landing', { sectionId })}
           currentView={currentView}
+          selectedBranch={selectedBranch}
+          onSwitchBranch={handleSwitchBranch}
         />
 
         <main className="flex-1">
           <Suspense fallback={<RouteFallback />}>
-            <BookTablePage
+            <DealsPage
+              onAddToTray={handleAddToTrayFromLanding}
+              onOpenTray={() => setIsTrayOpen(true)}
               onBackToHome={() => navigateTo('landing')}
-              onOpenMenu={() => navigateTo('order-menu')}
+              onNavigateToFullMenu={() => navigateTo('order-menu')}
+              onNavigateToBookTable={() => navigateTo('book-a-table')}
+              selectedBranch={selectedBranch}
+              onSwitchBranch={handleSwitchBranch}
             />
           </Suspense>
         </main>
@@ -537,6 +652,8 @@ export default function App() {
           onOpenReservation={() => navigateTo('book-a-table')}
           onNavigateHome={(sectionId) => navigateTo('landing', { sectionId })}
           currentView={currentView}
+          selectedBranch={selectedBranch}
+          onSwitchBranch={handleSwitchBranch}
         />
 
         {isTrayOpen && (
@@ -563,6 +680,82 @@ export default function App() {
                 setIsTrayOpen(false);
                 navigateTo('order-menu');
               }}
+              selectedBranch={selectedBranch}
+              onSwitchBranch={handleSwitchBranch}
+            />
+          </Suspense>
+        )}
+      </div>
+    );
+  }
+
+  // Render dedicated Book A Table Page (/book-a-table)
+  if (currentView === 'book-a-table') {
+    return (
+      <div className="min-h-screen bg-[#0B0708] text-[#F8F3E8] flex flex-col font-sans selection:bg-[#C02636] selection:text-[#F8F3E8]">
+        <Navbar
+          trayCount={totalItemCount}
+          cartTotal={cartTotal}
+          onOpenTray={() => setIsTrayOpen(true)}
+          onOpenReservation={() => navigateTo('book-a-table')}
+          onNavigateToBookTable={() => navigateTo('book-a-table')}
+          onNavigateToFullMenu={() => navigateTo('order-menu')}
+          onPrefetchFullMenu={handlePrefetchFullMenu}
+          onNavigateToDeals={() => navigateTo('deals')}
+          onPrefetchDeals={handlePrefetchDeals}
+          onDismissPromo={() => setIsPromoDismissed(true)}
+          showPromoStrip={!isPromoDismissed}
+          onNavigateHome={(sectionId) => navigateTo('landing', { sectionId })}
+          currentView={currentView}
+          selectedBranch={selectedBranch}
+          onSwitchBranch={handleSwitchBranch}
+        />
+
+        <main className="flex-1">
+          <Suspense fallback={<RouteFallback />}>
+            <BookTablePage
+              onBackToHome={() => navigateTo('landing')}
+              onOpenMenu={() => navigateTo('order-menu')}
+              selectedBranch={selectedBranch}
+              onSwitchBranch={handleSwitchBranch}
+            />
+          </Suspense>
+        </main>
+
+        <Footer
+          onOpenReservation={() => navigateTo('book-a-table')}
+          onNavigateHome={(sectionId) => navigateTo('landing', { sectionId })}
+          currentView={currentView}
+          selectedBranch={selectedBranch}
+          onSwitchBranch={handleSwitchBranch}
+        />
+
+        {isTrayOpen && (
+          <Suspense fallback={null}>
+            <OrderTrayDrawer
+              isOpen={isTrayOpen}
+              onClose={() => setIsTrayOpen(false)}
+              items={orderItems.map((item) => ({
+                id: item.cartItemId,
+                name: item.name,
+                portion: item.variation ? `${item.portion || ''} (${item.variation})` : item.portion,
+                quantity: item.quantity,
+                unitPrice: item.unitPrice,
+                totalPrice: item.totalPrice,
+              }))}
+              onUpdateQuantity={handleUpdateQuantity}
+              onRemoveItem={handleRemoveItem}
+              onClearTray={handleClearOrder}
+              onProceedToCheckout={() => {
+                setIsTrayOpen(false);
+                navigateTo('checkout');
+              }}
+              onBrowseFullMenu={() => {
+                setIsTrayOpen(false);
+                navigateTo('order-menu');
+              }}
+              selectedBranch={selectedBranch}
+              onSwitchBranch={handleSwitchBranch}
             />
           </Suspense>
         )}
@@ -573,7 +766,7 @@ export default function App() {
   // Default Landing Page View
   return (
     <div className="min-h-screen bg-[#0B0708] text-[#F8F3E8] flex flex-col font-sans selection:bg-[#C02636] selection:text-[#F8F3E8]">
-      {/* 1. Navbar */}
+      {/* 1. Navbar (with moving Promotional Deal Strip directly above it) */}
       <Navbar
         trayCount={totalItemCount}
         cartTotal={cartTotal}
@@ -582,8 +775,14 @@ export default function App() {
         onNavigateToBookTable={() => navigateTo('book-a-table')}
         onNavigateToFullMenu={() => navigateTo('order-menu')}
         onPrefetchFullMenu={handlePrefetchFullMenu}
+        onNavigateToDeals={() => navigateTo('deals')}
+        onPrefetchDeals={handlePrefetchDeals}
+        onDismissPromo={() => setIsPromoDismissed(true)}
+        showPromoStrip={!isPromoDismissed}
         onNavigateHome={(sectionId) => navigateTo('landing', { sectionId })}
         currentView={currentView}
+        selectedBranch={selectedBranch}
+        onSwitchBranch={handleSwitchBranch}
       />
 
       <main className="flex-1">
@@ -617,6 +816,12 @@ export default function App() {
             <BelowFoldLanding
               onOpenReservation={() => navigateTo('book-a-table')}
               onNavigateToBookTable={() => navigateTo('book-a-table')}
+              onAddToTray={handleAddToTrayFromLanding}
+              onOpenTray={() => setIsTrayOpen(true)}
+              onNavigateToFullMenu={(categoryId) =>
+                navigateTo('order-menu', { initialCategory: categoryId || 'all' })
+              }
+              onPrefetchFullMenu={handlePrefetchFullMenu}
             />
           </Suspense>
         )}
@@ -628,6 +833,8 @@ export default function App() {
           onOpenReservation={() => navigateTo('book-a-table')}
           onNavigateHome={(sectionId) => navigateTo('landing', { sectionId })}
           currentView={currentView}
+          selectedBranch={selectedBranch}
+          onSwitchBranch={handleSwitchBranch}
         />
       )}
 
@@ -656,6 +863,8 @@ export default function App() {
               setIsTrayOpen(false);
               navigateTo('order-menu');
             }}
+            selectedBranch={selectedBranch}
+            onSwitchBranch={handleSwitchBranch}
           />
         </Suspense>
       )}
@@ -665,17 +874,18 @@ export default function App() {
           <ReservationModal
             isOpen={isReservationOpen}
             onClose={() => setIsReservationOpen(false)}
+            selectedBranch={selectedBranch}
           />
         </Suspense>
       )}
 
       {/* Floating Bottom-Right WhatsApp Redirect Button */}
       <a
-        href={LANDING_WHATSAPP_URL}
+        href={activeWhatsappUrl}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Chat with Pearl Oasis on WhatsApp"
-        title="Chat on WhatsApp"
+        aria-label={`Chat with Pearl Oasis ${selectedBranch.shortName} on WhatsApp`}
+        title={`Chat on WhatsApp (${selectedBranch.shortName})`}
         className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-40 w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-[#25D366] hover:bg-[#20BD5A] text-white border-2 border-[#F5C369]/60 shadow-[0_8px_24px_rgba(0,0,0,0.6)] hover:shadow-[0_10px_28px_rgba(37,211,102,0.45)] flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C369]"
       >
         <svg

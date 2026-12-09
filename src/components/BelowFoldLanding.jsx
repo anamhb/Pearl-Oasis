@@ -4,7 +4,10 @@ import TestimonialsSection from './TestimonialsSection.jsx';
 import CeoVisionSection from './CeoVisionSection.jsx';
 import LocationHoursSection from './LocationHoursSection.jsx';
 
-export default function BelowFoldLanding({ onOpenReservation, onNavigateToBookTable }) {
+export default function BelowFoldLanding({
+  onOpenReservation,
+  onNavigateToBookTable,
+}) {
   return (
     <>
       {/* 6. Restaurant Experience & Visual Gallery */}

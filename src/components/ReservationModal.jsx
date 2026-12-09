@@ -5,7 +5,7 @@ import {
   openExternalWhatsApp,
 } from '../utils/frontendSubmissions.js';
 
-export default function ReservationModal({ isOpen, onClose }) {
+export default function ReservationModal({ isOpen, onClose, selectedBranch = null }) {
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -44,6 +44,7 @@ export default function ReservationModal({ isOpen, onClose }) {
         phone: formData.phone.trim(),
         specialRequests: formData.specialNotes.trim(),
       },
+      branch: selectedBranch,
       source: 'reservation-modal',
     });
 
@@ -73,7 +74,7 @@ export default function ReservationModal({ isOpen, onClose }) {
 
         <div className="space-y-1 mb-6 border-b border-[#381017] pb-4">
           <div className="text-[10px] uppercase tracking-[0.25em] text-[#F5C369] font-semibold">
-            PEARL OASIS · KOHAT CITY CENTRE
+            PEARL OASIS · {(selectedBranch?.shortName || 'KOHAT CITY CENTRE').toUpperCase()}
           </div>
           <h3 className="font-serif-heading text-2xl sm:text-3xl text-[#F8F3E8]">
             Table Reservation

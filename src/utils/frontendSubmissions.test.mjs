@@ -186,3 +186,53 @@ test('createFrontendBooking generates strictly incremental BK-000001, BK-000002 
   assert.equal(saved.length, 2);
   assert.equal(JSON.parse(storage.getItem(BOOKINGS_STORAGE_KEY)).length, 2);
 });
+
+test('createFrontendOrder and createFrontendBooking include selected branch context and WhatsApp routing', () => {
+  const storage = createMemoryStorage();
+  const branch = {
+    id: 'kohat-cantonment',
+    name: 'Kohat Cantonment Branch',
+    shortName: 'Kohat Cantonment',
+    city: 'Kohat',
+    phone: '+92 332 5230006',
+    whatsapp: '+923325230006',
+  };
+
+  const orderResult = createFrontendOrder(
+    {
+      displayDate: 'Today',
+      displayTime: 'ASAP',
+      fulfillmentType: 'pickup',
+      customer: { name: 'Bilal Ahmad', phone: '03325230006', notes: '' },
+      items: [{ name: 'Chicken Karahi', quantity: 1, unitPrice: 1190, totalPrice: 1190 }],
+      subtotal: 1190,
+      deliveryFee: 0,
+      grandTotal: 1190,
+      branch,
+    },
+    storage
+  );
+
+  assert.equal(orderResult.ok, true);
+  assert.equal(orderResult.order.branch.id, 'kohat-cantonment');
+  assert.ok(orderResult.order.summaryText.includes('*Branch:* Kohat Cantonment Branch'));
+  assert.ok(orderResult.order.whatsappUrl.startsWith('https://wa.me/923325230006?text='));
+
+  const bookingResult = createFrontendBooking(
+    {
+      bookingDate: 'Saturday, 21 November 2026',
+      displayTime: '7:30 PM (Dinner)',
+      totalGuests: 4,
+      customer: { name: 'Sana Ullah', phone: '03325230006', specialRequests: '' },
+      branch,
+      source: 'book-a-table',
+    },
+    storage
+  );
+
+  assert.equal(bookingResult.ok, true);
+  assert.equal(bookingResult.booking.branch.id, 'kohat-cantonment');
+  assert.ok(bookingResult.booking.summaryText.includes('- Branch: Kohat Cantonment Branch'));
+  assert.ok(bookingResult.booking.whatsappUrl.startsWith('https://wa.me/923325230006?text='));
+});
+

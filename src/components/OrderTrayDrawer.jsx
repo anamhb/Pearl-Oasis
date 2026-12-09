@@ -10,7 +10,9 @@ export default function OrderTrayDrawer({
   onRemoveItem,
   onClearTray,
   onProceedToCheckout,
-  onBrowseFullMenu
+  onBrowseFullMenu,
+  selectedBranch = null,
+  onSwitchBranch,
 }) {
   const [orderType, setOrderType] = useState('Dine-In');
   const [customerName, setCustomerName] = useState('');
@@ -26,7 +28,11 @@ export default function OrderTrayDrawer({
   );
 
   const buildQuickWhatsAppUrl = () => {
-    let msg = `*Pearl Oasis Kohat — Order Inquiry*\n\n`;
+    const branchLocation = selectedBranch?.shortName || selectedBranch?.city || 'Kohat';
+    let msg = `*Pearl Oasis ${branchLocation} — Order Inquiry*\n\n`;
+    if (selectedBranch?.name) {
+      msg += `*Branch:* ${selectedBranch.name}\n`;
+    }
     msg += `*Order Type:* ${orderType}\n`;
     if (customerName) msg += `*Guest Name:* ${customerName}\n`;
     if (tableOrPhone) msg += `*Table / Contact:* ${tableOrPhone}\n`;
@@ -40,8 +46,8 @@ export default function OrderTrayDrawer({
       msg += `\n*Special Notes:* ${specialInstructions}\n`;
     }
 
-    msg += `\nSent via Pearl Oasis Kohat`;
-    return buildWhatsAppUrl(msg);
+    msg += `\nSent via Pearl Oasis`;
+    return buildWhatsAppUrl(msg, selectedBranch?.whatsapp);
   };
 
   const quickWhatsAppUrl = buildQuickWhatsAppUrl();
@@ -58,7 +64,24 @@ export default function OrderTrayDrawer({
             </div>
             <div>
               <h3 className="font-serif-heading text-lg text-[#F5C369]">Order Tray</h3>
-              <p className="text-[11px] text-[#D8C5B8]">{totalItemsCount} items selected</p>
+              <p className="text-[11px] text-[#D8C5B8] flex items-center gap-1.5 flex-wrap">
+                <span>{totalItemsCount} items selected</span>
+                {selectedBranch && (
+                  <>
+                    <span aria-hidden="true" className="text-[#C9A45C]/60">·</span>
+                    <span className="text-[#F8F3E8]">{selectedBranch.shortName}</span>
+                    {onSwitchBranch && (
+                      <button
+                        type="button"
+                        onClick={onSwitchBranch}
+                        className="text-[#F5C369] hover:underline cursor-pointer"
+                      >
+                        (Switch)
+                      </button>
+                    )}
+                  </>
+                )}
+              </p>
             </div>
           </div>
           <button

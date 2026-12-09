@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { 
   ArrowLeft, 
   Clock, 
@@ -58,7 +58,9 @@ export default function CheckoutPage({
   onRemoveItem,
   onClearOrder,
   onBackToMenu,
-  onBackToHome
+  onBackToHome,
+  selectedBranch = null,
+  onSwitchBranch,
 }) {
   const dateOptions = useMemo(() => buildOrderDateOptions(), []);
   const [fulfillmentType, setFulfillmentType] = useState('pickup'); // 'pickup' | 'delivery'
@@ -76,8 +78,17 @@ export default function CheckoutPage({
   const [streetAddress, setStreetAddress] = useState('');
   const [floor, setFloor] = useState('');
   const [doorbellName, setDoorbellName] = useState('');
-  const [postalCode, setPostalCode] = useState('26000');
-  const [city, setCity] = useState('Kohat');
+  const [postalCode, setPostalCode] = useState(() => selectedBranch?.postalCode || '26000');
+  const [city, setCity] = useState(() => selectedBranch?.city || 'Kohat');
+
+  useEffect(() => {
+    if (selectedBranch?.city) {
+      setCity(selectedBranch.city);
+    }
+    if (selectedBranch?.postalCode) {
+      setPostalCode(selectedBranch.postalCode);
+    }
+  }, [selectedBranch?.id, selectedBranch?.city, selectedBranch?.postalCode]);
 
   // Geolocation state
   const [isLocating, setIsLocating] = useState(false);
@@ -168,6 +179,7 @@ export default function CheckoutPage({
       subtotal,
       deliveryFee,
       grandTotal,
+      branch: selectedBranch,
     };
 
     const result = createFrontendOrder(orderPayload);
@@ -200,14 +212,24 @@ export default function CheckoutPage({
             <ArrowLeft className="w-4 h-4" />
           </button>
 
-          <div>
+          <div className="flex-1 min-w-0">
             <h1 className="font-serif-heading text-xl sm:text-2xl text-[#F8F3E8] leading-none">
               Your order
             </h1>
             <p className="text-[11px] text-[#D8C5B8] mt-1 line-clamp-1 font-light">
-              Pearl Oasis · Where Pakistani Heritage Meets Exceptional Flavors · Kohat City Centre
+              Pearl Oasis · {selectedBranch ? selectedBranch.name : 'Kohat City Centre'}
             </p>
           </div>
+
+          {onSwitchBranch && (
+            <button
+              type="button"
+              onClick={onSwitchBranch}
+              className="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium text-[#F5C369] hover:text-white bg-[#18080B] border border-[#C9A45C]/40 hover:border-[#F5C369] transition-colors cursor-pointer"
+            >
+              Switch Branch
+            </button>
+          )}
         </div>
       </header>
 
@@ -252,10 +274,10 @@ export default function CheckoutPage({
                     <div className="flex items-start justify-between gap-3">
                       <div className="space-y-1">
                         <span className="text-sm font-semibold text-[#F8F3E8] block">
-                          Pickup
+                          Pickup ({selectedBranch ? selectedBranch.shortName : 'Main Branch'})
                         </span>
                         <p className="text-xs text-[#D8C5B8] leading-relaxed">
-                          {RESTAURANT_INFO.address}
+                          {selectedBranch?.address || RESTAURANT_INFO.address}
                         </p>
                       </div>
                       <input
@@ -282,7 +304,7 @@ export default function CheckoutPage({
                           Cash on Delivery (COD)
                         </span>
                         <p className="text-xs text-[#D8C5B8]">
-                          Prompt delivery across Kohat City Centre, KDA, and surrounding areas.
+                          Prompt delivery from {selectedBranch ? selectedBranch.name : 'Kohat City Centre'} across {selectedBranch ? selectedBranch.city : 'Kohat'} and surrounding areas.
                         </p>
                       </div>
                       <input
